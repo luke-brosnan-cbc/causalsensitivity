@@ -31,7 +31,9 @@ from .aet import aet
 from .cinelli import cinelli
 from .partial_r2 import partial_r2
 from .evalue import evalue
-from .honestdid import honestdid
+from .honestdid import honestdid, honestdid_simple
+from ._models import coef_names, preview_event_study_terms
+from . import plotting
 
 __all__ = [
     "__version__",
@@ -42,4 +44,8 @@ __all__ = [
     "partial_r2",
     "evalue",
     "honestdid",
+    "honestdid_simple",
+    "coef_names",
+    "preview_event_study_terms",
+    "plotting",
 ]

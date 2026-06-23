@@ -57,9 +57,14 @@ class AETResult(Result):
         )
 
 
-def aet(beta_restricted: float, beta_full: float, *,
-        treatment: str = "D") -> AETResult:
+def aet(beta_restricted: Optional[float] = None, beta_full: Optional[float] = None,
+        *, treatment: str = "D",
+        restricted_model=None, full_model=None) -> AETResult:
     """Altonji-Elder-Taber selection ratio from restricted/full coefficients.
+
+    Pass the two coefficients directly, or pass fitted models to read them from::
+
+        cs.aet(restricted_model=m_restricted, full_model=m_full, treatment="D")
 
     Parameters
     ----------
@@ -67,7 +72,18 @@ def aet(beta_restricted: float, beta_full: float, *,
         Treatment coefficient from the restricted model (no / baseline controls).
     beta_full
         Treatment coefficient from the full model (with all observed controls).
+    restricted_model, full_model
+        Fitted regression results (statsmodels / linearmodels / pyfixest) to read
+        the treatment coefficient from instead of passing numbers.
     """
+    if restricted_model is not None or full_model is not None:
+        if restricted_model is None or full_model is None:
+            raise ValueError("Pass both restricted_model and full_model.")
+        from ._models import adapt_model
+        beta_restricted = adapt_model(restricted_model).estimate(treatment)
+        beta_full = adapt_model(full_model).estimate(treatment)
+    if beta_restricted is None or beta_full is None:
+        raise ValueError("Provide beta_restricted and beta_full (or models).")
     move = beta_restricted - beta_full
     ratio = math.inf if move == 0 else beta_full / move
     return AETResult(beta_restricted=beta_restricted, beta_full=beta_full,

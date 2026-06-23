@@ -99,7 +99,14 @@ def cinelli(model=None, treatment: Optional[str] = None, *,
     if model is not None:
         if treatment is None:
             raise ValueError("Provide `treatment` when passing a model.")
-        estimate, se, dof, treatment = _extract_from_model(model, treatment)
+        from ._models import adapt_model
+        fm = adapt_model(model)
+        estimate, se = fm.estimate(treatment), fm.se(treatment)
+        if dof is None:
+            dof = fm.dof
+        if dof is None:
+            raise ValueError(
+                "Could not read residual dof from the model; pass dof=.")
     else:
         if None in (estimate, se, dof):
             raise ValueError("Provide either `model` or estimate/se/dof.")

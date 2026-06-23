@@ -103,10 +103,23 @@ class OsterResult(Result):
         return msg
 
 
-def oster(beta0: float, beta1: float, r2_0: float, r2_1: float, *,
+def oster(beta0: Optional[float] = None, beta1: Optional[float] = None,
+          r2_0: Optional[float] = None, r2_1: Optional[float] = None, *,
           r2max: Optional[float] = None, delta: float = 1.0,
-          treatment: str = "D") -> OsterResult:
+          treatment: str = "D",
+          short_model=None, long_model=None) -> OsterResult:
     """Oster (2019) sensitivity analysis from short/long regressions.
+
+    Two ways to call it:
+
+    * **From fitted models** -- pass ``short_model=`` (baseline / uncontrolled)
+      and ``long_model=`` (fully controlled), plus ``treatment`` (the coefficient
+      name). Coefficients and R^2 are read automatically from statsmodels,
+      linearmodels, or pyfixest results::
+
+          cs.oster(short_model=m_short, long_model=m_long, treatment="D")
+
+    * **From numbers** -- pass ``beta0, beta1, r2_0, r2_1`` directly.
 
     Parameters
     ----------
@@ -120,7 +133,24 @@ def oster(beta0: float, beta1: float, r2_0: float, r2_1: float, *,
     delta
         Assumed proportional-selection coefficient for the reported ``beta*``
         (default 1.0, i.e. unobservables as important as observables).
+    short_model, long_model
+        Fitted regression results to extract ``beta``/``R^2`` from instead of
+        passing them by hand.
     """
+    if short_model is not None or long_model is not None:
+        if short_model is None or long_model is None:
+            raise ValueError("Pass both short_model and long_model.")
+        from ._models import adapt_model
+        sm = adapt_model(short_model)
+        lm = adapt_model(long_model)
+        beta0, r2_0 = sm.estimate(treatment), sm.rsquared
+        beta1, r2_1 = lm.estimate(treatment), lm.rsquared
+        if r2_0 is None or r2_1 is None:
+            raise ValueError(
+                "Could not read R^2 from the models; pass r2_0 / r2_1 directly.")
+    if None in (beta0, beta1, r2_0, r2_1):
+        raise ValueError("Provide beta0, beta1, r2_0, r2_1 (or short/long models).")
+
     if r2max is None:
         r2max = min(1.3 * r2_1, 1.0)
     if not (0.0 <= r2_0 <= r2_1 <= r2max <= 1.0):

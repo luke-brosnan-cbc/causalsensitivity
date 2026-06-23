@@ -60,11 +60,34 @@ def main():
     print("\n" + rb.interpret())
 
     print("\n# 7. HonestDiD (parallel-trends sensitivity) ----------------------")
-    h = cs.honestdid(beta_post=0.0423, se_post=0.0083,
-                     pre_period_coefs=[-0.0063, 0.0041, -0.0028],
-                     grid_max=2.0, grid_step=0.5)
-    print(h)
-    print("\n" + h.interpret())
+    import numpy as np
+    # Event study: 5 pre-periods (near zero -> clean pre-trends), 2 post-periods.
+    betahat = np.array([0.005, -0.01, 0.012, -0.008, 0.02, 0.30, 0.35])
+    k = 7
+    base = np.full((k, k), 0.25)
+    np.fill_diagonal(base, 1.0)
+    sigma = 0.02 ** 2 * base
+
+    h_sd = cs.honestdid(betahat, sigma, num_pre_periods=5, num_post_periods=2,
+                        restriction="smoothness", grid=[0, 0.01, 0.02, 0.03, 0.05])
+    print(h_sd)
+    print("\n" + h_sd.interpret())
+
+    h_rm = cs.honestdid(betahat, sigma, num_pre_periods=5, num_post_periods=2,
+                        restriction="relative_magnitude", grid=[0, 0.5, 1.0, 1.5, 2.0])
+    print("\n" + str(h_rm))
+
+    # Optionally render plots (requires matplotlib).
+    try:
+        import matplotlib
+        matplotlib.use("Agg")
+        cs.plotting.plot_honestdid(h_sd).figure.savefig(
+            "honestdid_smoothness.png", dpi=150, bbox_inches="tight")
+        cs.plotting.plot_cinelli_contour(c).figure.savefig(
+            "cinelli_contour.png", dpi=150, bbox_inches="tight")
+        print("\n(Saved honestdid_smoothness.png and cinelli_contour.png)")
+    except ImportError:
+        print("\n(Install matplotlib to render the sensitivity plots.)")
 
 
 if __name__ == "__main__":

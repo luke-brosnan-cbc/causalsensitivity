@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "causalsensitivity"
-version = "0.1.0"
+version = "0.3.1"
 description = "A unified toolkit for sensitivity analysis in causal inference (Rosenbaum bounds, Oster, Altonji-Elder-Taber, Cinelli-Hazlett, partial R-squared, E-values, HonestDiD)."
 readme = "README.md"
 requires-python = ">=3.9"
@@ -21,14 +21,21 @@ classifiers = [
     "Programming Language :: Python :: 3",
     "Topic :: Scientific/Engineering",
 ]
-# Core methods run on the standard library alone. scipy sharpens the t-quantiles
-# used by the uncertainty-aware robustness value; it is an optional extra.
-dependencies = []
+# Core sensitivity methods need numpy + scipy (for the HonestDiD FLCI engine and
+# accurate quantiles). statsmodels/pandas remain optional (passing fitted models,
+# DataFrame export); matplotlib is optional (plotting).
+dependencies = ["numpy>=1.20", "scipy>=1.7"]
 
 [project.optional-dependencies]
-stats = ["scipy>=1.7"]
-models = ["statsmodels>=0.13", "pandas>=1.3", "numpy>=1.20"]
-test = ["pytest>=7.0", "scipy>=1.7", "statsmodels>=0.13", "pandas>=1.3", "numpy>=1.20"]
+models = ["statsmodels>=0.13", "pandas>=1.3"]
+plot = ["matplotlib>=3.4"]
+# Optional adapters for additional fitted-model libraries (all auto-detected at
+# runtime; only needed if you pass those model objects in).
+linearmodels = ["linearmodels>=4.0"]
+pyfixest = ["pyfixest>=0.18"]
+test = ["pytest>=7.0", "statsmodels>=0.13", "pandas>=1.3", "matplotlib>=3.4"]
+all = ["statsmodels>=0.13", "pandas>=1.3", "matplotlib>=3.4",
+       "linearmodels>=4.0", "pyfixest>=0.18"]
 
 [project.urls]
 Homepage = "https://github.com/yourname/causalsensitivity"
